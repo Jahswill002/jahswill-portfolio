@@ -2,6 +2,7 @@ import { Space_Grotesk, Inter } from 'next/font/google'
 import './globals.css'
 import Nav from '@/components/Nav'
 import Footer from '@/components/Footer'
+import MotionProvider from '@/components/MotionProvider'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -32,9 +33,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
       <body>
-        <Nav />
-        <main>{children}</main>
-        <Footer />
+        <MotionProvider>
+          <Nav />
+          <main>{children}</main>
+          <Footer />
+        </MotionProvider>
       </body>
     </html>
   )
