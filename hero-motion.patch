@@ -1,0 +1,141 @@
+diff --git a/app/globals.css b/app/globals.css
+index b1812d4..6f5568e 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -36,8 +36,10 @@
+   box-sizing: border-box;
+ }
+ 
+-html {
+-  scroll-behavior: smooth;
++@media (prefers-reduced-motion: no-preference) {
++  html {
++    scroll-behavior: smooth;
++  }
+ }
+ 
+ body {
+diff --git a/app/layout.js b/app/layout.js
+index 3ff33a4..3f630ef 100644
+--- a/app/layout.js
++++ b/app/layout.js
+@@ -2,6 +2,7 @@ import { Space_Grotesk, Inter } from 'next/font/google'
+ import './globals.css'
+ import Nav from '@/components/Nav'
+ import Footer from '@/components/Footer'
++import MotionProvider from '@/components/MotionProvider'
+ 
+ const spaceGrotesk = Space_Grotesk({
+   subsets: ['latin'],
+@@ -32,9 +33,11 @@ export default function RootLayout({ children }) {
+   return (
+     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
+       <body>
+-        <Nav />
+-        <main>{children}</main>
+-        <Footer />
++        <MotionProvider>
++          <Nav />
++          <main>{children}</main>
++          <Footer />
++        </MotionProvider>
+       </body>
+     </html>
+   )
+diff --git a/components/Hero.js b/components/Hero.js
+index 1bcaa5b..b072866 100644
+--- a/components/Hero.js
++++ b/components/Hero.js
+@@ -1,6 +1,6 @@
+ 'use client'
+ 
+-import { motion } from 'framer-motion'
++import { motion, useReducedMotion } from 'framer-motion'
+ import { ArrowRight } from 'lucide-react'
+ import Image from 'next/image'
+ import Link from 'next/link'
+@@ -11,6 +11,14 @@ const chips = [
+   { icon: '🌍', label: 'Focus',     value: 'African & emerging markets' },
+ ]
+ 
++// One shared timing: each headline phrase underlines as its colour draws on the photo
++const disciplines = [
++  { text: 'Thinking like a PM,', color: 'var(--pm)', delay: 0.6 },
++  { text: 'designing like a designer,', color: 'var(--design)', delay: 1.05 },
++  { text: 'building like a founder.', color: 'var(--build)', delay: 1.5 },
++]
++const draw = (delay) => ({ delay, duration: 0.5, ease: [0.2, 0.8, 0.2, 1] })
++
+ const containerVariants = {
+   hidden: { opacity: 0 },
+   visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
+@@ -22,6 +30,8 @@ const itemVariants = {
+ }
+ 
+ export default function Hero() {
++  const reduce = useReducedMotion()
++
+   return (
+     <section
+       id="hero"
+@@ -47,8 +57,24 @@ export default function Hero() {
+               className="mb-5"
+               style={{ fontFamily: 'var(--font-display)', lineHeight: 1.1 }}
+             >
+-              Thinking like a PM, designing like a designer, building like a{' '}
+-              <em>founder</em>.
++              {disciplines.map((d) => (
++                <span key={d.text}>
++                  <motion.span
++                    style={{
++                      backgroundImage: `linear-gradient(${d.color}, ${d.color})`,
++                      backgroundRepeat: 'no-repeat',
++                      backgroundPosition: '0 100%',
++                      boxDecorationBreak: 'clone',
++                      WebkitBoxDecorationBreak: 'clone',
++                    }}
++                    initial={{ backgroundSize: '0% 3px' }}
++                    animate={{ backgroundSize: '100% 3px' }}
++                    transition={reduce ? { duration: 0 } : draw(d.delay)}
++                  >
++                    {d.text}
++                  </motion.span>{' '}
++                </span>
++              ))}
+             </motion.h1>
+ 
+             <motion.p
+@@ -131,9 +157,16 @@ export default function Hero() {
+                 className="absolute bottom-0 left-0 right-0 h-1 flex"
+                 aria-hidden="true"
+               >
+-                <div className="flex-1" style={{ backgroundColor: 'var(--pm)' }} />
+-                <div className="flex-1" style={{ backgroundColor: 'var(--design)' }} />
+-                <div className="flex-1" style={{ backgroundColor: 'var(--build)' }} />
++                {disciplines.map((d) => (
++                  <motion.div
++                    key={d.color}
++                    className="flex-1 origin-left"
++                    style={{ backgroundColor: d.color }}
++                    initial={{ scaleX: 0 }}
++                    animate={{ scaleX: 1 }}
++                    transition={reduce ? { duration: 0 } : draw(d.delay)}
++                  />
++                ))}
+               </div>
+             </div>
+           </motion.div>
+diff --git a/components/MotionProvider.js b/components/MotionProvider.js
+new file mode 100644
+index 0000000..01983e5
+--- /dev/null
++++ b/components/MotionProvider.js
+@@ -0,0 +1,8 @@
++'use client'
++
++import { MotionConfig } from 'framer-motion'
++
++// Turns off movement animations for visitors who ask for reduced motion
++export default function MotionProvider({ children }) {
++  return <MotionConfig reducedMotion="user">{children}</MotionConfig>
++}
